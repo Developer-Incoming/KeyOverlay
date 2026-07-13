@@ -2,7 +2,10 @@
 # KeyOverlay
  A simple key overlay.
  
-Edit `config.ini` to set your keymap
+Edit `config.ini` to set your keymap.
+[4k config.ini](https://github.com/Developer-Incoming/KeyOverlay/blob/main/config.ini)
+[7k config.ini](https://gist.github.com/Developer-Incoming/3192904ee4760b140d7b0c1d89e2383c)
+
 # [Download Link](https://github.com/developer-incoming/KeyOverlay/releases)
 
 # config.ini properties
@@ -44,7 +47,7 @@ key1, key2, ... - If the name of the key you are using is too large, or you woul
 key1, key2, ... - Use a custom color for the key instead of white.
 
 ### Size
-key1, key2, ... - Use a custom width for the key
+key1, key2, ... - Use a custom width (whole number / integer i.e. 1, 2, 3, ...) for the key
 
 # Preview
 ![](https://imgur.com/JJOrZUt.gif)
