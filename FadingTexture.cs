@@ -1,54 +1,32 @@
-﻿using SFML.Graphics;
+﻿using System;
+using SFML.Graphics;
 using SFML.System;
-using System;
-using System.Collections.Generic;
 
 namespace KeyOverlay
 {
-    internal class FadingTexture : IDisposable
+    internal sealed class FadingTexture : Drawable, IDisposable
     {
-        uint width;
-        uint height;
-        byte[] pixels;
+        private readonly VertexArray _quad = new(PrimitiveType.Quads, 4);
 
-        Texture texture;
-        Sprite sprite;
-
-        public Sprite GetSprite()
-            => sprite;
-
-        public FadingTexture(Color backgroundColor, uint windowWidth, float ratioY)
+        public void Update(Color backgroundColor, float width, float height)
         {
-            width = windowWidth;
-            height = (uint)(512 * ratioY);
+            var topColor = new Color(backgroundColor.R, backgroundColor.G, backgroundColor.B, 255);
+            var bottomColor = new Color(backgroundColor.R, backgroundColor.G, backgroundColor.B, 0);
 
-            pixels = new byte[width * height * 4];
+            _quad[0] = new Vertex(new Vector2f(0f, 0f), topColor);
+            _quad[1] = new Vertex(new Vector2f(width, 0f), topColor);
+            _quad[2] = new Vertex(new Vector2f(width, height), bottomColor);
+            _quad[3] = new Vertex(new Vector2f(0f, height), bottomColor);
+        }
 
-            Color color = backgroundColor;
-            for (uint y = 0; y < height; y++)
-            {
-                byte alpha = (byte)((1f - (y / (float)height)) * 255f);
-                color.A = alpha;
-
-                int pixelOffset = (int)(width * y * 4);
-                for (uint x = 0; x < width; x++)
-                {
-                    pixels[pixelOffset++] = color.R;
-                    pixels[pixelOffset++] = color.G;
-                    pixels[pixelOffset++] = color.B;
-                    pixels[pixelOffset++] = color.A;
-                }
-            }
-
-            texture = new Texture(width, height);
-            texture.Update(pixels);
-            sprite = new Sprite(texture);
+        public void Draw(RenderTarget target, RenderStates states)
+        {
+            target.Draw(_quad, states);
         }
 
         public void Dispose()
         {
-            sprite.Dispose();
-            texture.Dispose();
+            _quad.Dispose();
         }
     }
 }

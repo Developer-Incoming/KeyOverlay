@@ -1,68 +1,117 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using SFML.Graphics;
-using SFML.Window;
 
 namespace KeyOverlay
 {
-    public class Key
+    public sealed class KeyBar
     {
-        public int Hold { get; set; }
-        public List<RectangleShape> BarList = new();
-        public string KeyLetter = "";
-        public readonly Keyboard.Key KeyboardKey;
-        public readonly Mouse.Button MouseButton;
-        public int Counter = 0;
-        public int GlobalCounter = 0;
-        public string KeyName;
-        public readonly bool isKey = true;
-        public Color _color;
-        public Color _colorPressed;
-        public uint _size = 1;
+        public long StartTicks { get; }
+        public long? EndTicks { get; set; }
 
-        // Press timing for accurate sub-frame bar rendering
-        public float CurrentPressStart = -1f;
-        public bool ActiveBarExists = false;
-        public List<(float startTime, float duration)> CompletedPresses = new();
-
-        public Key(string key)
+        public KeyBar(long startTicks)
         {
-            setColor(Color.White);
-            KeyLetter = key;
-            KeyName = key;
-            if (!Enum.TryParse(key, out KeyboardKey))
-            {
-                if (KeyLetter[0] == 'm')
-                {
-                    KeyLetter = KeyLetter.Remove(0, 1);
-                }
-                if (Enum.TryParse(key.Substring(1), out MouseButton))
-                {
-                    isKey = false;
-                }
-                else
-                {
-                    string exceptName = "Invalid key " + key;
-                    throw new InvalidOperationException(exceptName);
-                }
+            StartTicks = startTicks;
+        }
 
+        public double GetDurationMs(long nowTicks)
+        {
+            long end = EndTicks ?? nowTicks;
+            long delta = end - StartTicks;
+            return delta > 0 ? HighResClock.TicksToMilliseconds(delta) : 0.0;
+        }
+
+        public static string FormatHoldMs(double holdMs)
+        {
+            double clamped = holdMs < 0.0 ? 0.0 : holdMs;
+            return clamped < 9.95
+                ? clamped.ToString("F1", CultureInfo.InvariantCulture) + "ms"
+                : clamped.ToString("F0", CultureInfo.InvariantCulture) + "ms";
+        }
+    }
+
+    public sealed class Key
+    {
+        public InputBinding Binding { get; }
+        public string KeyName { get; set; }
+        public string KeyLetter { get; set; }
+        public Color OutlineColor { get; private set; }
+        public Color PressedFillColor { get; private set; }
+        public uint SizeMultiplier { get; private set; } = 1;
+
+        public bool IsPressed { get; private set; }
+        public long LastPressTicks { get; private set; }
+        public long LastReleaseTicks { get; private set; }
+        public long SessionCounter { get; set; }
+        public long GlobalCounter { get; set; }
+        public List<KeyBar> Bars { get; } = new();
+        public KeyBar ActiveBar { get; private set; }
+
+        public Key(string rawKey)
+        {
+            Binding = InputBinding.Parse(rawKey);
+            KeyName = rawKey?.Trim() ?? string.Empty;
+            KeyLetter = Binding.DefaultDisplay;
+            SetColor(Color.White);
+        }
+
+        public void SetKeyLetter(string key)
+        {
+            if (key != null)
+                KeyLetter = key;
+        }
+
+        public void SetColor(Color c)
+        {
+            OutlineColor = c;
+            byte pressedAlpha = (byte)Math.Clamp((int)Math.Round(c.A / 1.618), 0, 255);
+            PressedFillColor = new Color(c.R, c.G, c.B, pressedAlpha);
+        }
+
+        public void SetSize(uint size)
+        {
+            SizeMultiplier = Math.Max(1u, size);
+        }
+
+        public void OnPress(long timestampTicks)
+        {
+            if (IsPressed)
+                return;
+
+            IsPressed = true;
+            LastPressTicks = timestampTicks;
+            SessionCounter++;
+
+            var bar = new KeyBar(timestampTicks);
+            Bars.Add(bar);
+            ActiveBar = bar;
+        }
+
+        public void OnRelease(long timestampTicks)
+        {
+            if (!IsPressed)
+                return;
+
+            IsPressed = false;
+            long releaseTicks = timestampTicks >= LastPressTicks ? timestampTicks : LastPressTicks;
+            LastReleaseTicks = releaseTicks;
+
+            if (ActiveBar != null)
+            {
+                ActiveBar.EndTicks = releaseTicks;
+                ActiveBar = null;
             }
         }
 
-        public void setKeyLetter(string key)
+        public void ResetSession()
         {
-            KeyLetter = key;
-        }
-
-        public void setColor(Color c)
-        {
-            _color = c;
-            _colorPressed = new Color(c.R, c.G, c.B, (byte)(c.A / 1.618));
-        }
-
-        public void setSize(uint size)
-        {
-            _size = size;
+            IsPressed = false;
+            LastPressTicks = 0;
+            LastReleaseTicks = 0;
+            SessionCounter = 0;
+            Bars.Clear();
+            ActiveBar = null;
         }
     }
 }
