@@ -62,5 +62,5 @@ Edit `config.ini` to configure your keymap, presets, and visual settings (change
 `key1, key2, ...` - Optional integer width multiplier (`1`, `2`, `3`, ...) for wider keys such as `Space`.
 
 # Preview
-![](https://imgur.com/JJOrZUt.gif)
+![](https://imgur.com/sEtkj1d.gif)
 _~~yeah i'm not good at 7k but this should give a good idea of the features~~_
