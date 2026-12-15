@@ -65,3 +65,7 @@ Edit `config.ini` to configure your keymap, presets, and visual settings (change
 https://github.com/user-attachments/assets/338ac2b7-cc49-4e14-b2e5-c61473d38d30
 
 _~~yeah i'm not good at 7k but this should give a good idea of the features~~_
+
+
+## Fellow Devs
+For whoever's interested in contributing, I hope you look into the issue where when a session's counter is reset -- it doesn't also subtract from the global counters'.
